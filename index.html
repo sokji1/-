@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>칼바람 딜량내기 정산기</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(18, 25, 48, 0.88);
+      --panel-2: rgba(25, 35, 67, 0.86);
+      --line: rgba(255, 255, 255, 0.09);
+      --text: #edf2ff;
+      --muted: #9fb0d9;
+      --accent: #66d9ff;
+      --accent-2: #9f7cff;
+      --good: #39d98a;
+      --bad: #ff6b8b;
+      --warn: #ffca57;
+      --shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(102, 217, 255, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(159, 124, 255, 0.16), transparent 28%),
+        linear-gradient(180deg, #0b1020 0%, #0a0e1a 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 4px);
+      background: linear-gradient(135deg, rgba(22, 30, 58, 0.92), rgba(14, 19, 39, 0.88));
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(102, 217, 255, 0.22), transparent 65%);
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.98rem;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left, .right {
+      display: grid;
+      gap: 18px;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      padding: 16px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-body {
+      padding: 0 18px 18px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.93rem;
+      line-height: 1.45;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    label {
+      font-size: 0.92rem;
+      color: #cfe0ff;
+      font-weight: 600;
+    }
+
+    input, select, button {
+      font: inherit;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      outline: none;
+      background: rgba(8, 12, 25, 0.6);
+      color: var(--text);
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(102, 217, 255, 0.75);
+      box-shadow: 0 0 0 3px rgba(102, 217, 255, 0.14);
+    }
+
+    .players-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .player-index {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.06);
+      color: #dce8ff;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-weight: 700;
+      transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4ab5ff);
+      color: #04101b;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, rgba(255,107,139,0.92), rgba(255,82,125,0.92));
+      color: white;
+    }
+
+    .btn-warn {
+      background: linear-gradient(135deg, rgba(255,202,87,0.94), rgba(255,177,43,0.94));
+      color: #221800;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: clamp(1.15rem, 2vw, 1.6rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .tables {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.95rem;
+    }
+
+    th {
+      color: #cddcff;
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .money.pos { color: var(--good); font-weight: 800; }
+    .money.neg { color: var(--bad); font-weight: 800; }
+    .money.zero { color: #d8e5ff; font-weight: 700; }
+
+    .list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item, .transfer-item {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .round-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(102, 217, 255, 0.1);
+      color: #b7ebff;
+      border: 1px solid rgba(102, 217, 255, 0.14);
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .history-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .delta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .delta-chip {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(7, 12, 24, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.9rem;
+    }
+
+    .delta-name {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-size: 0.82rem;
+    }
+
+    .history-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+
+    .mini-btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+    }
+
+    .empty {
+      padding: 20px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .notice {
+      margin-top: 8px;
+      min-height: 22px;
+      color: var(--warn);
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .accent-note {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(102, 217, 255, 0.08);
+      border: 1px solid rgba(102, 217, 255, 0.12);
+      color: #cdefff;
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .foot {
+      text-align: center;
+      margin-top: 18px;
+      color: rgba(220, 232, 255, 0.55);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+      .tables { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .row, .stats { grid-template-columns: 1fr 1fr; }
+      .hero { padding: 18px; }
+      .wrap { padding: 14px; }
+    }
+
+    @media (max-width: 540px) {
+      .row, .stats { grid-template-columns: 1fr; }
+      .history-top { align-items: flex-start; flex-direction: column; }
+      th, td { padding: 10px 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>칼바람 딜량내기 정산기</h1>
+        <div class="subtitle">
+          -석지용시험공부하다개빡쳐서만듬-<br>
+          꼴찌 한 명이 나머지 전원에게 판당 금액만큼 지불하는 구조를 자동 정산해줘.<br>
+          기록 추가, 삭제, 되돌리기, 최종 송금 계산까지 한 파일로 끝.
+        </div>
+      </div>
+      <div class="hero-badge">합계는 항상 0원 · localStorage 자동 저장</div>
+    </section>
+
+    <div class="grid">
+      <div class="left">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">기본 설정</div>
+          </div>
+          <div class="panel-body">
+            <div class="row">
+              <div class="field">
+                <label for="playerCount">플레이어 수</label>
+                <input id="playerCount" type="number" min="2" max="10" step="1" />
+              </div>
+              <div class="field">
+                <label for="betAmount">판당 금액 (원)</label>
+                <input id="betAmount" type="number" min="1" step="100" placeholder="예: 3000" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label>플레이어 이름</label>
+              <div id="playersList" class="players-list"></div>
+            </div>
+
+            <div class="accent-note">
+              플레이어 수를 바꾸면 참가자 구성이 달라지니까, 기존 기록이 있으면 먼저 확인창을 띄우고 초기화해.
+              이름만 바꾸는 건 기록을 유지한 채 바로 반영돼.
+            </div>
+            <div id="settingsNotice" class="notice"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">결과 입력</div>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="loserSelect">이번 판 딜량 꼴찌</label>
+              <select id="loserSelect"></select>
+            </div>
+            <div class="btns">
+              <button id="addResultBtn" class="btn-primary">결과 추가</button>
+              <button id="undoBtn" class="btn-secondary">최근 판 되돌리기</button>
+              <button id="sampleBtn" class="btn-warn">샘플 데이터 넣기</button>
+              <button id="resetBtn" class="btn-danger">전체 초기화</button>
+            </div>
+            <div id="actionNotice" class="notice"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="right">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">현재 요약</div>
+          </div>
+          <div class="panel-body">
+            <div id="stats" class="stats"></div>
+          </div>
+        </section>
+
+        <div class="tables">
+          <section class="panel">
+            <div class="panel-head">
+              <div class="panel-title">누적 정산표</div>
+            </div>
+            <div class="panel-body">
+              <table>
+                <thead>
+                  <tr>
+                    <th>순위</th>
+                    <th>이름</th>
+                    <th>누적 금액</th>
+                  </tr>
+                </thead>
+                <tbody id="rankingBody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <div class="panel-title">최종 송금 정산</div>
+            </div>
+            <div class="panel-body">
+              <div id="transferList" class="list"></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">판별 기록</div>
+          </div>
+          <div class="panel-body">
+            <div id="historyList" class="list"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="foot">한 판 계산식: 꼴찌 = -(판당 금액 × (플레이어 수 - 1)), 나머지 전원 = +판당 금액</div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'aram_deal_settlement_v1';
+      const MIN_PLAYERS = 2;
+      const MAX_PLAYERS = 10;
+
+      const el = {
+        playerCount: document.getElementById('playerCount'),
+        betAmount: document.getElementById('betAmount'),
+        playersList: document.getElementById('playersList'),
+        loserSelect: document.getElementById('loserSelect'),
+        addResultBtn: document.getElementById('addResultBtn'),
+        undoBtn: document.getElementById('undoBtn'),
+        sampleBtn: document.getElementById('sampleBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        settingsNotice: document.getElementById('settingsNotice'),
+        actionNotice: document.getElementById('actionNotice'),
+        stats: document.getElementById('stats'),
+        rankingBody: document.getElementById('rankingBody'),
+        transferList: document.getElementById('transferList'),
+        historyList: document.getElementById('historyList')
+      };
+
+      const state = loadState();
+
+      function createPlayer(id, name) {
+        return { id, name: name || `플레이어${id}` };
+      }
+
+      function getDefaultState() {
+        return {
+          playerCount: 5,
+          betAmount: 3000,
+          players: Array.from({ length: 5 }, (_, i) => createPlayer(i + 1, `플레이어${i + 1}`)),
+          history: []
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const base = getDefaultState();
+          const playerCount = clampInt(parsed.playerCount, MIN_PLAYERS, MAX_PLAYERS, base.playerCount);
+          const betAmount = sanitizeAmount(parsed.betAmount, base.betAmount);
+          let players = Array.isArray(parsed.players) ? parsed.players : base.players;
+          players = normalizePlayers(players, playerCount);
+          const history = Array.isArray(parsed.history) ? parsed.history.filter(isValidRecord) : [];
+          return { playerCount, betAmount, players, history };
+        } catch (_) {
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function clampInt(value, min, max, fallback) {
+        const num = Number(value);
+        if (!Number.isFinite(num)) return fallback;
+        return Math.max(min, Math.min(max, Math.round(num)));
+      }
+
+      function sanitizeAmount(value, fallback = 3000) {
+        const num = Number(value);
+        if (!Number.isFinite(num) || num <= 0) return fallback;
+        return Math.round(num);
+      }
+
+      function normalizePlayers(players, count) {
+        const normalized = [];
+        for (let i = 0; i < count; i += 1) {
+          const src = players[i] || {};
+          const id = Number.isFinite(Number(src.id)) ? Number(src.id) : i + 1;
+          const name = typeof src.name === 'string' && src.name.trim() ? src.name.trim() : `플레이어${i + 1}`;
+          normalized.push({ id, name });
+        }
+        return normalized;
+      }
+
+      function isValidRecord(record) {
+        return record
+          && Number.isFinite(Number(record.id))
+          && Number.isFinite(Number(record.loserId))
+          && Number.isFinite(Number(record.amount))
+          && Number(record.amount) > 0;
+      }
+
+      function showNotice(target, text, kind = 'warn') {
+        target.textContent = text || '';
+        if (!text) return;
+        target.style.color = kind === 'error' ? 'var(--bad)' : kind === 'success' ? 'var(--good)' : 'var(--warn)';
+      }
+
+      function clearNotices() {
+        showNotice(el.settingsNotice, '');
+        showNotice(el.actionNotice, '');
+      }
+
+      function formatMoney(value) {
+        const abs = Math.abs(value || 0);
+        const formatted = abs.toLocaleString('ko-KR') + '원';
+        if (value > 0) return `+${formatted}`;
+        if (value < 0) return `-${formatted}`;
+        return formatted;
+      }
+
+      function getMoneyClass(value) {
+        if (value > 0) return 'pos';
+        if (value < 0) return 'neg';
+        return 'zero';
+      }
+
+      function getPlayerName(id) {
+        const player = state.players.find(p => p.id === id);
+        return player ? player.name : `플레이어${id}`;
+      }
+
+      function syncControlsFromState() {
+        el.playerCount.value = state.playerCount;
+        el.betAmount.value = state.betAmount;
+      }
+
+      function renderPlayerInputs() {
+        el.playersList.innerHTML = '';
+        state.players.forEach((player, idx) => {
+          const row = document.createElement('div');
+          row.className = 'player-row';
+
+          const index = document.createElement('div');
+          index.className = 'player-index';
+          index.textContent = idx + 1;
+
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.maxLength = 20;
+          input.value = player.name;
+          input.placeholder = `플레이어${idx + 1}`;
+          input.addEventListener('input', (e) => {
+            // 한글 조합 중에는 입력창을 다시 렌더링하지 않아서 조합이 끊기지 않게 처리
+            const raw = e.target.value;
+            state.players[idx].name = raw.trim() || `플레이어${idx + 1}`;
+            saveState();
+          });
+          input.addEventListener('blur', (e) => {
+            const next = e.target.value.trim() || `플레이어${idx + 1}`;
+            state.players[idx].name = next;
+            e.target.value = next;
+            saveState();
+            renderAll(false);
+          });
+          input.addEventListener('change', (e) => {
+            const next = e.target.value.trim() || `플레이어${idx + 1}`;
+            state.players[idx].name = next;
+            e.target.value = next;
+            saveState();
+            renderAll(false);
+          });
+
+          row.append(index, input);
+          el.playersList.appendChild(row);
+        });
+      }
+
+      function renderLoserSelect() {
+        const current = Number(el.loserSelect.value);
+        el.loserSelect.innerHTML = '<option value="">꼴찌 플레이어 선택</option>';
+        state.players.forEach((player) => {
+          const option = document.createElement('option');
+          option.value = player.id;
+          option.textContent = player.name;
+          el.loserSelect.appendChild(option);
+        });
+        if (state.players.some(p => p.id === current)) {
+          el.loserSelect.value = String(current);
+        }
+      }
+
+      function getRoundDeltas(record) {
+        const deltas = new Map();
+        const amount = sanitizeAmount(record.amount, state.betAmount);
+        state.players.forEach((player) => {
+          if (player.id === Number(record.loserId)) {
+            deltas.set(player.id, -amount * (state.players.length - 1));
+          } else {
+            deltas.set(player.id, amount);
+          }
+        });
+        return deltas;
+      }
+
+      function recomputeLedger() {
+        const ledger = new Map(state.players.map(player => [player.id, 0]));
+        state.history.forEach((record) => {
+          const deltas = getRoundDeltas(record);
+          deltas.forEach((delta, playerId) => {
+            ledger.set(playerId, (ledger.get(playerId) || 0) + delta);
+          });
+        });
+        return ledger;
+      }
+
+      function getRanking(ledger) {
+        return state.players
+          .map(player => ({ ...player, total: ledger.get(player.id) || 0 }))
+          .sort((a, b) => b.total - a.total || a.id - b.id);
+      }
+
+      function computeTransfers(ledger) {
+        const debtors = [];
+        const creditors = [];
+
+        ledger.forEach((value, playerId) => {
+          if (value < 0) debtors.push({ id: playerId, amount: -value });
+          else if (value > 0) creditors.push({ id: playerId, amount: value });
+        });
+
+        debtors.sort((a, b) => b.amount - a.amount);
+        creditors.sort((a, b) => b.amount - a.amount);
+
+        const transfers = [];
+        let i = 0;
+        let j = 0;
+        while (i < debtors.length && j < creditors.length) {
+          const debtor = debtors[i];
+          const creditor = creditors[j];
+          const amount = Math.min(debtor.amount, creditor.amount);
+          if (amount > 0) {
+            transfers.push({ from: debtor.id, to: creditor.id, amount });
+            debtor.amount -= amount;
+            creditor.amount -= amount;
+          }
+          if (debtor.amount === 0) i += 1;
+          if (creditor.amount === 0) j += 1;
+        }
+
+        return transfers;
+      }
+
+      function renderStats(ledger, ranking) {
+        const totalRounds = state.history.length;
+        const totalPot = state.history.reduce((sum, record) => {
+          return sum + sanitizeAmount(record.amount, state.betAmount) * (state.players.length - 1);
+        }, 0);
+        const top = ranking[0];
+        const bottom = ranking[ranking.length - 1];
+        const sumCheck = Array.from(ledger.values()).reduce((a, b) => a + b, 0);
+
+        const cards = [
+          {
+            label: '총 판 수',
+            value: `${totalRounds}판`
+          },
+          {
+            label: '현재 1등',
+            value: top ? `${top.name} ${formatMoney(top.total)}` : '-'
+          },
+          {
+            label: '현재 꼴찌',
+            value: bottom ? `${bottom.name} ${formatMoney(bottom.total)}` : '-'
+          },
+          {
+            label: '전체 합계 / 총 이동액',
+            value: `${formatMoney(sumCheck)} / ${totalPot.toLocaleString('ko-KR')}원`
+          }
+        ];
+
+        el.stats.innerHTML = cards.map(card => `
+          <div class="stat-card">
+            <div class="stat-label">${escapeHtml(card.label)}</div>
+            <div class="stat-value">${escapeHtml(card.value)}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderRanking(ranking) {
+        if (!ranking.length) {
+          el.rankingBody.innerHTML = '<tr><td colspan="3"><div class="empty">플레이어를 먼저 설정해줘.</div></td></tr>';
+          return;
+        }
+
+        el.rankingBody.innerHTML = ranking.map((player, idx) => `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${escapeHtml(player.name)}</td>
+            <td class="money ${getMoneyClass(player.total)}">${escapeHtml(formatMoney(player.total))}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderTransfers(transfers) {
+        if (!transfers.length) {
+          el.transferList.innerHTML = '<div class="empty">아직 정산할 금액이 없네. 전부 0원이면 송금도 필요 없음.</div>';
+          return;
+        }
+
+        el.transferList.innerHTML = transfers.map((item, idx) => `
+          <div class="transfer-item">
+            <div class="history-top">
+              <div class="round-pill">송금 ${idx + 1}</div>
+              <div class="money neg">${escapeHtml(getPlayerName(item.from))}</div>
+            </div>
+            <div class="muted">${escapeHtml(getPlayerName(item.from))} → ${escapeHtml(getPlayerName(item.to))}</div>
+            <div class="stat-value" style="margin-top:8px; color: var(--accent);">${escapeHtml(formatMoney(item.amount))}</div>
+          </div>
+        `).join('');
+      }
+
+      function renderHistory() {
+        if (!state.history.length) {
+          el.historyList.innerHTML = '<div class="empty">아직 기록이 없어. 꼴찌를 고르고 결과 추가를 눌러봐.</div>';
+          return;
+        }
+
+        const reversed = [...state.history].reverse();
+        el.historyList.innerHTML = reversed.map((record, reverseIdx) => {
+          const originalIndex = state.history.length - 1 - reverseIdx;
+          const roundNumber = originalIndex + 1;
+          const deltas = getRoundDeltas(record);
+          const chips = state.players.map(player => {
+            const value = deltas.get(player.id) || 0;
+            return `
+              <div class="delta-chip">
+                <span class="delta-name">${escapeHtml(player.name)}</span>
+                <span class="money ${getMoneyClass(value)}">${escapeHtml(formatMoney(value))}</span>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="history-item">
+              <div class="history-top">
+                <div>
+                  <div class="round-pill">${roundNumber}판 · 꼴찌 ${escapeHtml(getPlayerName(Number(record.loserId)))}</div>
+                  <div class="history-meta">판당 금액 ${sanitizeAmount(record.amount, state.betAmount).toLocaleString('ko-KR')}원</div>
+                </div>
+                <div class="history-meta">기록 ID ${record.id}</div>
+              </div>
+              <div class="delta-grid">${chips}</div>
+              <div class="history-actions">
+                <button class="btn-secondary mini-btn" data-delete-record="${record.id}">이 기록 삭제</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderAll(withSave = true) {
+        if (withSave) saveState();
+        syncControlsFromState();
+        renderPlayerInputs();
+        renderLoserSelect();
+
+        const ledger = recomputeLedger();
+        const ranking = getRanking(ledger);
+        const transfers = computeTransfers(ledger);
+
+        renderStats(ledger, ranking);
+        renderRanking(ranking);
+        renderTransfers(transfers);
+        renderHistory();
+
+        el.undoBtn.disabled = state.history.length === 0;
+        el.addResultBtn.disabled = state.players.length < 2;
+      }
+
+      function addResult() {
+        clearNotices();
+        const loserId = Number(el.loserSelect.value);
+        const amount = sanitizeAmount(el.betAmount.value, 0);
+
+        if (state.players.length < 2) {
+          showNotice(el.actionNotice, '플레이어는 최소 2명 있어야 해.', 'error');
+          return;
+        }
+        if (!amount || amount <= 0) {
+          showNotice(el.actionNotice, '판당 금액을 1원 이상으로 넣어줘.', 'error');
+          return;
+        }
+        if (!loserId) {
+          showNotice(el.actionNotice, '이번 판 꼴찌를 선택해줘.', 'error');
+          return;
+        }
+        if (!state.players.some(p => p.id === loserId)) {
+          showNotice(el.actionNotice, '선택한 플레이어가 현재 목록에 없어.', 'error');
+          return;
+        }
+
+        state.betAmount = amount;
+        state.history.push({
+          id: Date.now() + Math.floor(Math.random() * 1000),
+          loserId,
+          amount
+        });
+
+        renderAll(true);
+        showNotice(el.actionNotice, `${getPlayerName(loserId)} 꼴찌 결과를 추가했어.`, 'success');
+      }
+
+      function undoLast() {
+        clearNotices();
+        if (!state.history.length) {
+          showNotice(el.actionNotice, '되돌릴 기록이 없어.', 'error');
+          return;
+        }
+        const removed = state.history.pop();
+        renderAll(true);
+        showNotice(el.actionNotice, `${getPlayerName(Number(removed.loserId))}가 꼴찌였던 최근 판을 되돌렸어.`, 'success');
+      }
+
+      function deleteRecord(recordId) {
+        const index = state.history.findIndex(record => record.id === recordId);
+        if (index === -1) return;
+        const loserId = Number(state.history[index].loserId);
+        state.history.splice(index, 1);
+        renderAll(true);
+        showNotice(el.actionNotice, `${getPlayerName(loserId)}가 꼴찌였던 기록을 삭제했어.`, 'success');
+      }
+
+      function resetAll() {
+        clearNotices();
+        if (!confirm('전체 기록과 정산을 전부 초기화할까?')) return;
+        const next = getDefaultState();
+        state.playerCount = next.playerCount;
+        state.betAmount = next.betAmount;
+        state.players = next.players;
+        state.history = next.history;
+        renderAll(true);
+        showNotice(el.actionNotice, '전체 데이터를 초기화했어.', 'success');
+      }
+
+      function applyPlayerCount(nextCount) {
+        clearNotices();
+        const count = clampInt(nextCount, MIN_PLAYERS, MAX_PLAYERS, state.playerCount);
+        if (count === state.playerCount) {
+          el.playerCount.value = state.playerCount;
+          return;
+        }
+
+        if (state.history.length > 0) {
+          const ok = confirm('플레이어 수를 바꾸면 기존 기록을 초기화해야 해. 계속할까?');
+          if (!ok) {
+            el.playerCount.value = state.playerCount;
+            return;
+          }
+          state.history = [];
+        }
+
+        const nextPlayers = [];
+        for (let i = 0; i < count; i += 1) {
+          if (state.players[i]) {
+            nextPlayers.push({ ...state.players[i], name: state.players[i].name || `플레이어${i + 1}` });
+          } else {
+            nextPlayers.push(createPlayer(i + 1, `플레이어${i + 1}`));
+          }
+        }
+        state.playerCount = count;
+        state.players = nextPlayers;
+        renderAll(true);
+        showNotice(el.settingsNotice, `플레이어 수를 ${count}명으로 바꿨어.`, 'success');
+      }
+
+      function applyBetAmount(nextAmount) {
+        const amount = sanitizeAmount(nextAmount, state.betAmount);
+        state.betAmount = amount;
+        saveState();
+        renderAll(false);
+      }
+
+      function loadSample() {
+        clearNotices();
+        if (state.history.length > 0) {
+          const ok = confirm('기존 기록을 지우고 샘플 데이터를 넣을까?');
+          if (!ok) return;
+        }
+
+        state.playerCount = 5;
+        state.betAmount = 3000;
+        state.players = Array.from({ length: 5 }, (_, i) => createPlayer(i + 1, `플레이어${i + 1}`));
+        const losers = [1, 3, 2, 5, 1, 4];
+        state.history = losers.map((loserId, idx) => ({
+          id: Date.now() + idx,
+          loserId,
+          amount: 3000
+        }));
+        renderAll(true);
+        showNotice(el.actionNotice, '샘플 데이터를 넣었어.', 'success');
+      }
+
+      function bindEvents() {
+        el.playerCount.addEventListener('change', (e) => applyPlayerCount(e.target.value));
+        el.playerCount.addEventListener('blur', (e) => applyPlayerCount(e.target.value));
+
+        el.betAmount.addEventListener('change', (e) => applyBetAmount(e.target.value));
+        el.betAmount.addEventListener('blur', (e) => applyBetAmount(e.target.value));
+
+        el.addResultBtn.addEventListener('click', addResult);
+        el.undoBtn.addEventListener('click', undoLast);
+        el.resetBtn.addEventListener('click', resetAll);
+        el.sampleBtn.addEventListener('click', loadSample);
+
+        el.historyList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-record]');
+          if (!btn) return;
+          const recordId = Number(btn.getAttribute('data-delete-record'));
+          if (!Number.isFinite(recordId)) return;
+          const ok = confirm('이 기록을 삭제할까?');
+          if (!ok) return;
+          deleteRecord(recordId);
+        });
+
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && document.activeElement !== el.playerCount && document.activeElement !== el.betAmount) {
+            if (document.activeElement === el.loserSelect) {
+              addResult();
+            }
+          }
+        });
+      }
+
+      bindEvents();
+      renderAll(true);
+    })();
+  </script>
+</body>
+</html>
